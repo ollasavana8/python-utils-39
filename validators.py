@@ -1,26 +1,38 @@
+from typing import Any, Optional
+
 class ValidationError(Exception):
     """Custom exception for input validation failures."""
     pass
 
-def validate_payload(data: dict, required_keys: list):
-    """Ensures dictionary contains all mandatory keys and non-empty values."""
-    if not isinstance(data, dict):
-        raise ValidationError("Payload must be a dictionary")
+def validate_non_empty_string(value: Any, field_name: str = "field") -> str:
+    """Ensures value is a non-empty string with whitespace trimming."""
+    if not isinstance(value, str):
+        raise ValidationError(f"{field_name} must be a string, got {type(value).__name__}")
     
-    for key in required_keys:
-        if key not in data:
-            raise ValidationError(f"Missing required key: {key}")
-        if data[key] is None or data[key] == "":
-            raise ValidationError(f"Key {key} cannot be empty")
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValidationError(f"{field_name} cannot be empty or whitespace only")
+    
+    return cleaned
 
-def process_stream(items: list, schema: list):
-    """Main loop processing with strict input validation."""
-    results = []
-    for item in items:
-        try:
-            validate_payload(item, schema)
-            results.append(item['id'])
-        except ValidationError as e:
-            # Log validation failure and skip item
-            continue
-    return results
+def validate_positive_integer(value: Any, field_name: str = "field") -> int:
+    """Validates that the input is a positive integer greater than zero."""
+    try:
+        val = int(value)
+    except (ValueError, TypeError):
+        raise ValidationError(f"{field_name} must be an integer")
+    
+    if val <= 0:
+        raise ValidationError(f"{field_name} must be greater than zero")
+    
+    return val
+
+def safe_get_list_item(data: list, index: int, default: Optional[Any] = None) -> Any:
+    """Safely accesses list index with default fallback on edge cases."""
+    if not isinstance(data, list):
+        return default
+    
+    try:
+        return data[index]
+    except (IndexError, TypeError):
+        return default
