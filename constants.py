@@ -1,25 +1,39 @@
-import os
-from typing import Final
+from typing import Final, Dict, List
 
-# Application path configurations
-BASE_DIR: Final[str] = os.path.dirname(os.path.abspath(__file__))
-LOG_DIR: Final[str] = os.path.join(BASE_DIR, 'logs')
+# Application-wide configuration constants
 
-# Operational limits and defaults
 MAX_RETRIES: Final[int] = 3
 TIMEOUT_SECONDS: Final[float] = 30.0
-CHUNK_SIZE: Final[int] = 1024 * 64
 
-# Supported data formats
-SUPPORTED_EXTENSIONS: Final[tuple] = ('.json', '.yaml', '.csv')
+DEFAULT_HEADERS: Final[Dict[str, str]] = {
+    "Content-Type": "application/json",
+    "Accept": "application/json"
+}
 
-# Environment keys
-ENV_PREFIX: Final[str] = 'PYUTILS_'
-DEFAULT_ENCODING: Final[str] = 'utf-8'
+SUPPORTED_OPERATIONS: Final[List[str]] = [
+    "create",
+    "read",
+    "update",
+    "delete"
+]
 
-def get_app_version() -> str:
-    """Return static application version identifier."""
-    return "0.1.0"
+def get_timeout_threshold(multiplier: int = 1) -> float:
+    """
+    Calculate effective timeout based on retry multiplier.
 
-# Global flag for debug mode initialization
-DEBUG_MODE: bool = os.getenv(f"{ENV_PREFIX}DEBUG", "False").lower() == "true"
+    Args:
+        multiplier: Integer factor to scale the base timeout.
+
+    Returns:
+        Calculated timeout value as a float.
+    """
+    return TIMEOUT_SECONDS * multiplier
+
+class StatusCodes:
+    """Collection of standard status code mappings."""
+    SUCCESS: Final[int] = 200
+    CREATED: Final[int] = 201
+    BAD_REQUEST: Final[int] = 400
+    UNAUTHORIZED: Final[int] = 401
+    NOT_FOUND: Final[int] = 404
+    SERVER_ERROR: Final[int] = 500
