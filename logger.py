@@ -1,46 +1,35 @@
 import logging
-import sys
-from typing import Optional
+from logging.handlers import RotatingFileHandler
+import os
 
-def setup_logger(name: str, level: int = logging.INFO) -> logging.Logger:
-    """
-    Configures and returns a standardized logger instance.
-
-    Args:
-        name: The name of the logger.
-        level: The logging threshold, defaults to INFO.
-
-    Returns:
-        A configured logging.Logger object.
-    """
-    logger: logging.Logger = logging.getLogger(name)
+def setup_logger(name: str, log_file: str = 'app.log', level: int = logging.INFO) -> logging.Logger:
+    """Configures a rotating file logger for the application."""
+    logger = logging.getLogger(name)
     logger.setLevel(level)
 
-    handler: logging.StreamHandler = logging.StreamHandler(sys.stdout)
-    formatter: logging.Formatter = logging.Formatter(
-        "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-    )
-    
-    handler.setFormatter(formatter)
+    # Prevent duplicate handlers if setup is called multiple times
     if not logger.handlers:
-        logger.addHandler(handler)
+        formatter = logging.Formatter(
+            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        )
+
+        # 5MB file rotation with 3 backup files
+        handler = RotatingFileHandler(
+            log_file, 
+            maxBytes=5 * 1024 * 1024, 
+            backupCount=3
+        )
+        handler.setFormatter(formatter)
         
+        # Add console stream output for visibility
+        console = logging.StreamHandler()
+        console.setFormatter(formatter)
+
+        logger.addHandler(handler)
+        logger.addHandler(console)
+
     return logger
 
-def log_message(logger: logging.Logger, message: str, level: str = "info") -> None:
-    """
-    Utility for logging messages with dynamic levels.
-
-    Args:
-        logger: The logger instance to use.
-        message: The text string to log.
-        level: The severity level string.
-    """
-    levels: dict = {
-        "debug": logger.debug,
-        "info": logger.info,
-        "warning": logger.warning,
-        "error": logger.error
-    }
-    log_func = levels.get(level.lower(), logger.info)
-    log_func(message)
+if __name__ == '__main__':
+    log = setup_logger('dev_logger')
+    log.info('Logger initialized successfully')
