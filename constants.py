@@ -1,39 +1,32 @@
-from typing import Final, Dict, List
+import os
+from typing import Final
 
-# Application-wide configuration constants
+# Application configuration constants
+APP_NAME: Final[str] = "python-utils-39"
+DEFAULT_ENCODING: Final[str] = "utf-8"
 
+# File system related constants
+TEMP_DIR: Final[str] = os.getenv("TEMP_DIR", "/tmp/app_data")
+MAX_FILE_SIZE_MB: Final[int] = 100
+
+# Retry policy configuration
 MAX_RETRIES: Final[int] = 3
-TIMEOUT_SECONDS: Final[float] = 30.0
+RETRY_DELAY_SECONDS: Final[float] = 1.5
 
-DEFAULT_HEADERS: Final[Dict[str, str]] = {
-    "Content-Type": "application/json",
-    "Accept": "application/json"
-}
+# Timeouts
+CONNECT_TIMEOUT: Final[int] = 10
+READ_TIMEOUT: Final[int] = 30
 
-SUPPORTED_OPERATIONS: Final[List[str]] = [
-    "create",
-    "read",
-    "update",
-    "delete"
-]
+# Common status codes
+STATUS_SUCCESS: Final[int] = 200
+STATUS_CREATED: Final[int] = 201
+STATUS_BAD_REQUEST: Final[int] = 400
+STATUS_NOT_FOUND: Final[int] = 404
+STATUS_SERVER_ERROR: Final[int] = 500
 
-def get_timeout_threshold(multiplier: int = 1) -> float:
-    """
-    Calculate effective timeout based on retry multiplier.
+# Log formats and levels
+LOG_FORMAT: Final[str] = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+LOG_LEVEL_DEFAULT: Final[str] = "INFO"
 
-    Args:
-        multiplier: Integer factor to scale the base timeout.
-
-    Returns:
-        Calculated timeout value as a float.
-    """
-    return TIMEOUT_SECONDS * multiplier
-
-class StatusCodes:
-    """Collection of standard status code mappings."""
-    SUCCESS: Final[int] = 200
-    CREATED: Final[int] = 201
-    BAD_REQUEST: Final[int] = 400
-    UNAUTHORIZED: Final[int] = 401
-    NOT_FOUND: Final[int] = 404
-    SERVER_ERROR: Final[int] = 500
+# Environment validation
+SUPPORTED_ENVIRONMENTS: Final[list[str]] = ["dev", "staging", "prod"]
