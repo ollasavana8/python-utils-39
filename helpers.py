@@ -1,39 +1,37 @@
-from typing import Any, Iterable, Optional, TypeVar
+import logging
+from typing import Any, Dict, Optional
 
-T = TypeVar('T')
+logger = logging.getLogger(__name__)
 
-def chunk_list(items: Iterable[T], size: int) -> list[list[T]]:
-    """Split an iterable into smaller chunks of a fixed size."""
-    if size <= 0:
-        raise ValueError("Chunk size must be a positive integer")
+def validate_payload(data: Any) -> Optional[Dict[str, Any]]:
+    """Ensures input is a non-empty dictionary with required keys."""
+    if not isinstance(data, dict):
+        logger.error("Invalid input type: expected dict")
+        return None
     
-    result: list[list[T]] = []
-    current_chunk: list[T] = []
-    
+    required_keys = {"id", "payload"}
+    if not required_keys.issubset(data.keys()):
+        logger.error(f"Missing required keys: {required_keys - data.keys()}")
+        return None
+
+    if not data["id"] or not isinstance(data["payload"], (str, int)):
+        logger.error("Malformed data values in payload")
+        return None
+
+    return data
+
+def run_processing_loop(items: list) -> None:
+    """Main loop with input validation integration."""
     for item in items:
-        current_chunk.append(item)
-        if len(current_chunk) == size:
-            result.append(current_chunk)
-            current_chunk = []
-            
-    if current_chunk:
-        result.append(current_chunk)
-    return result
+        clean_data = validate_payload(item)
+        if not clean_data:
+            continue
+        
+        try:
+            process_item(clean_data)
+        except Exception as e:
+            logger.exception(f"Processing failed for item {clean_data.get('id')}: {e}")
 
-def safe_get(data: dict[Any, Any], keys: list[str], default: Optional[Any] = None) -> Any:
-    """Traverse a dictionary safely using a list of keys."""
-    current = data
-    try:
-        for key in keys:
-            current = current[key]
-        return current
-    except (KeyError, TypeError):
-        return default
-
-def format_bytes(size: int) -> str:
-    """Convert bytes into a human-readable string representation."""
-    for unit in ['B', 'KB', 'MB', 'GB', 'TB']:
-        if size < 1024:
-            return f"{size:.2f} {unit}"
-        size /= 1024
-    return f"{size:.2f} PB"
+def process_item(data: Dict[str, Any]) -> None:
+    """Placeholder for business logic."""
+    logger.info(f"Processing record {data['id']}")
