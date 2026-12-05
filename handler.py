@@ -1,38 +1,31 @@
-import functools
-import time
-from typing import Any, Callable, Dict
+import json
+import os
+from typing import Any, Dict, Optional
 
-# Cache for storing expensive function results
-_cache: Dict[str, Any] = {}
+def load_json_file(filepath: str) -> Dict[str, Any]:
+    """Reads and parses a JSON file with basic error handling."""
+    if not os.path.exists(filepath):
+        return {}
+    
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except (json.JSONDecodeError, IOError):
+        return {}
 
-def memoize(func: Callable) -> Callable:
-    """Performance decorator for caching function outputs."""
-    @functools.wraps(func)
-    def wrapper(*args: Any, **kwargs: Any) -> Any:
-        key = f"{func.__name__}:{args}:{frozenset(kwargs.items())}"
-        if key not in _cache:
-            _cache[key] = func(*args, **kwargs)
-        return _cache[key]
-    return wrapper
+def save_json_file(filepath: str, data: Dict[str, Any], indent: int = 4) -> bool:
+    """Serializes data to a JSON file safely."""
+    try:
+        with open(filepath, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=indent)
+        return True
+    except (TypeError, IOError):
+        return False
 
-class DataHandler:
-    def __init__(self, data_source: list):
-        self._data = data_source
-
-    @memoize
-    def process_heavy_computation(self, threshold: int) -> int:
-        """Simulated intensive data processing task."""
-        # Simulate latency to demonstrate caching benefit
-        time.sleep(0.5)
-        return sum(x for x in self._data if x > threshold)
-
-    def clear_cache(self) -> None:
-        """Manual cache invalidation for memory management."""
-        _cache.clear()
-
-if __name__ == "__main__":
-    handler = DataHandler([1, 2, 3, 4, 5])
-    # First call is slow
-    print(handler.process_heavy_computation(2))
-    # Second call uses cache
-    print(handler.process_heavy_computation(2))
+def sanitize_data(data: Any) -> Any:
+    """Recursively cleans dictionary keys and values."""
+    if isinstance(data, dict):
+        return {str(k): sanitize_data(v) for k, v in data.items()}
+    if isinstance(data, list):
+        return [sanitize_data(i) for i in data]
+    return data
