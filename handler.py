@@ -1,31 +1,34 @@
-import json
-import os
-from typing import Any, Dict, Optional
+import functools
+import time
+from typing import Any, Callable, Dict
 
-def load_json_file(filepath: str) -> Dict[str, Any]:
-    """Reads and parses a JSON file with basic error handling."""
-    if not os.path.exists(filepath):
-        return {}
-    
-    try:
-        with open(filepath, 'r', encoding='utf-8') as f:
-            return json.load(f)
-    except (json.JSONDecodeError, IOError):
-        return {}
+# internal cache for performance optimization
+_cache: Dict[tuple, Any] = {}
 
-def save_json_file(filepath: str, data: Dict[str, Any], indent: int = 4) -> bool:
-    """Serializes data to a JSON file safely."""
-    try:
-        with open(filepath, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=indent)
-        return True
-    except (TypeError, IOError):
-        return False
+def memoize(func: Callable) -> Callable:
+    """caching decorator to reduce redundant computation"""
+    @functools.wraps(func)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        key = (func.__name__, args, frozenset(kwargs.items()))
+        if key not in _cache:
+            _cache[key] = func(*args, **kwargs)
+        return _cache[key]
+    return wrapper
 
-def sanitize_data(data: Any) -> Any:
-    """Recursively cleans dictionary keys and values."""
-    if isinstance(data, dict):
-        return {str(k): sanitize_data(v) for k, v in data.items()}
-    if isinstance(data, list):
-        return [sanitize_data(i) for i in data]
-    return data
+class DataHandler:
+    """core processor with performance optimizations"""
+    def __init__(self, buffer_size: int = 1024):
+        self.buffer_size = buffer_size
+        self.stats: Dict[str, float] = {}
+
+    @memoize
+    def process_data(self, data: tuple) -> float:
+        """simulated heavy computational task"""
+        start_time = time.perf_counter()
+        result = sum(data) ** 0.5
+        self.stats['last_duration'] = time.perf_counter() - start_time
+        return float(result)
+
+    def clear_cache(self) -> None:
+        """manual invalidation of cached resources"""
+        _cache.clear()
