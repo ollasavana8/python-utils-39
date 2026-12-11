@@ -1,28 +1,32 @@
-import time
 import functools
-import logging
-from typing import Callable, Any, Type
+from typing import Callable, Any, Dict
 
-logger = logging.getLogger(__name__)
+# global cache for intensive computation results
+_CACHE: Dict[str, Any] = {}
 
-def retry_network_op(exceptions: tuple[Type[Exception], ...], max_retries: int = 3, delay: float = 1.0):
-    """Decorator for retrying network operations with exponential backoff."""
-    def decorator(func: Callable):
-        @functools.wraps(func)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
-            last_exception = None
-            current_delay = delay
-            
-            for attempt in range(max_retries):
-                try:
-                    return func(*args, **kwargs)
-                except exceptions as e:
-                    last_exception = e
-                    logger.warning(f"Attempt {attempt + 1} failed: {e}. Retrying in {current_delay}s...")
-                    time.sleep(current_delay)
-                    current_delay *= 2
-            
-            logger.error(f"All {max_retries} retries failed for {func.__name__}")
-            raise last_exception
-        return wrapper
-    return decorator
+def memoize(func: Callable) -> Callable:
+    """Decorator for caching function return values."""
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs) -> Any:
+        key = f"{func.__name__}:{str(args)}:{str(kwargs)}"
+        if key not in _CACHE:
+            _CACHE[key] = func(*args, **kwargs)
+        return _CACHE[key]
+    return wrapper
+
+def batch_process(data: list, size: int) -> list:
+    """Generator for memory-efficient batching of large lists."""
+    for i in range(0, len(data), size):
+        yield data[i:i + size]
+
+class PerformanceOptimizer:
+    """Interface for optimized utility execution."""
+    @staticmethod
+    def clear_cache() -> None:
+        """Reset memory usage of memoized results."""
+        _CACHE.clear()
+
+    @staticmethod
+    def get_cache_size() -> int:
+        """Return current number of cached items."""
+        return len(_CACHE)
