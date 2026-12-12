@@ -1,32 +1,26 @@
-import functools
-from typing import Callable, Any, Dict
+import os
+from typing import Any, Dict, List, Optional
 
-# global cache for intensive computation results
-_CACHE: Dict[str, Any] = {}
+def get_env_variable(key: str, default: Optional[str] = None) -> str:
+    """Retrieve environment variable or fallback to default."""
+    return os.getenv(key, default) or ""
 
-def memoize(func: Callable) -> Callable:
-    """Decorator for caching function return values."""
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs) -> Any:
-        key = f"{func.__name__}:{str(args)}:{str(kwargs)}"
-        if key not in _CACHE:
-            _CACHE[key] = func(*args, **kwargs)
-        return _CACHE[key]
-    return wrapper
+def chunk_list(data: List[Any], size: int) -> List[List[Any]]:
+    """Split a list into chunks of a specified size."""
+    if size <= 0:
+        raise ValueError("Chunk size must be positive")
+    return [data[i : i + size] for i in range(0, len(data), size)]
 
-def batch_process(data: list, size: int) -> list:
-    """Generator for memory-efficient batching of large lists."""
-    for i in range(0, len(data), size):
-        yield data[i:i + size]
+def merge_dicts(dict_a: Dict[Any, Any], dict_b: Dict[Any, Any]) -> Dict[Any, Any]:
+    """Perform deep merge of two dictionaries."""
+    result = dict_a.copy()
+    for key, value in dict_b.items():
+        if isinstance(value, dict) and key in result and isinstance(result[key], dict):
+            result[key] = merge_dicts(result[key], value)
+        else:
+            result[key] = value
+    return result
 
-class PerformanceOptimizer:
-    """Interface for optimized utility execution."""
-    @staticmethod
-    def clear_cache() -> None:
-        """Reset memory usage of memoized results."""
-        _CACHE.clear()
-
-    @staticmethod
-    def get_cache_size() -> int:
-        """Return current number of cached items."""
-        return len(_CACHE)
+def sanitize_string(text: str) -> str:
+    """Strip whitespace and normalize line endings."""
+    return " ".join(text.split()).strip()
