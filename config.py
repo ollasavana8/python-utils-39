@@ -1,28 +1,32 @@
-import json
 import os
 from typing import Any, Dict
 
 class ConfigLoader:
-    """Handles loading of application settings from JSON files."""
+    """Utility for loading and validating application environment configurations."""
 
-    def __init__(self, default_config: Dict[str, Any] = None):
-        self.defaults = default_config or {}
+    DEFAULT_ENV_FILE = ".env"
 
-    def load(self, filepath: str) -> Dict[str, Any]:
-        """Reads configuration from a file, merging with defaults."""
-        config = self.defaults.copy()
+    def __init__(self, overrides: Dict[str, Any] = None):
+        self.config = overrides or {}
 
-        if os.path.exists(filepath):
-            try:
-                with open(filepath, 'r') as f:
-                    file_data = json.load(f)
-                    config.update(file_data)
-            except (json.JSONDecodeError, IOError) as e:
-                print(f"Configuration error: {e}")
-        
-        return config
+    def get(self, key: str, default: Any = None) -> Any:
+        """Retrieve value from config dictionary or environment variable."""
+        return self.config.get(key, os.getenv(key, default))
 
-def get_config(filepath: str, defaults: Dict[str, Any] = None) -> Dict[str, Any]:
-    """Utility shortcut for standard configuration loading."""
-    loader = ConfigLoader(defaults)
-    return loader.load(filepath)
+    def load_defaults(self) -> None:
+        """Initialization of standard default system settings."""
+        defaults = {
+            "LOG_LEVEL": "INFO",
+            "MAX_RETRIES": 3,
+            "TIMEOUT": 30
+        }
+        for key, value in defaults.items():
+            if key not in self.config:
+                self.config[key] = value
+
+    def validate(self, required_keys: list) -> bool:
+        """Verify all mandatory configuration parameters exist."""
+        return all(key in self.config or os.getenv(key) for key in required_keys)
+
+config_manager = ConfigLoader()
+config_manager.load_defaults()
