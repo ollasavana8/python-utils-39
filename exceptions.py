@@ -1,32 +1,27 @@
-class UtilsError(Exception):
-    """Base exception for python-utils-39 operations."""
+class UtilityError(Exception):
+    """Base exception class for all python-utils-39 errors."""
     pass
 
-class ConfigurationError(UtilsError):
-    """Raised when configuration validation fails."""
-    pass
 
-class ProcessingError(UtilsError):
-    """Raised when a data processor encounters bad input."""
-    pass
+class ConfigurationError(UtilityError):
+    """Raised when configuration data is invalid or missing."""
+    def __init__(self, key: str, message: str = "Invalid configuration"):
+        self.key = key
+        self.message = f"{message}: '{key}'"
+        super().__init__(self.message)
 
-class ValidationError(UtilsError):
-    """Raised for input data validation failures."""
-    pass
 
-def handle_exception(exc: Exception) -> None:
-    """Centralized error reporting utility."""
-    if isinstance(exc, UtilsError):
-        print(f"[Handled] {type(exc).__name__}: {exc}")
-    else:
-        print(f"[Unhandled] Unexpected error: {exc}")
+class DataProcessingError(UtilityError):
+    """Raised when data handling or transformation fails."""
+    def __init__(self, data_type: str, details: str):
+        self.data_type = data_type
+        self.details = details
+        super().__init__(f"Failed to process {data_type}: {details}")
 
-def safe_execute(func, *args, **kwargs):
-    """Decorator pattern for wrapping risky calls."""
-    try:
-        return func(*args, **kwargs)
-    except (ValueError, TypeError, KeyError) as e:
-        raise ProcessingError(f"Input operation failed: {e}") from e
-    except Exception as e:
-        handle_exception(e)
-        raise
+
+class ValidationError(UtilityError):
+    """Raised when input validation fails against defined rules."""
+    def __init__(self, field: str, reason: str):
+        self.field = field
+        self.reason = reason
+        super().__init__(f"Validation failed for '{field}': {reason}")
