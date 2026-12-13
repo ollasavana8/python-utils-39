@@ -1,53 +1,52 @@
 # python-utils-39
 
-A collection of lightweight, high-performance utility functions designed to streamline daily Python development tasks. This library focuses on reducing boilerplate code for common file operations, data manipulation, and logging routines.
+A collection of lightweight, high-performance utility functions designed to streamline daily Python development tasks. This library focuses on reducing boilerplate code for string manipulation, file I/O, and asynchronous task management.
 
 ## Features
 
-*   **Robust File Operations:** Simplified wrappers for directory traversal and atomic file writes.
-*   **Data Serialization:** Helper methods for rapid conversion between nested dictionaries, JSON, and YAML formats.
-*   **Enhanced Logging:** Pre-configured handlers for instant console and rotating file output with color-coded levels.
-*   **Concurrency Helpers:** Decorators for quick thread-pool execution and asynchronous timeout management.
+*   **Robust File Handling:** Simplified context managers for recursive directory traversal and automatic file encoding detection.
+*   **Performance Decorators:** Built-in caching, timeout, and execution time monitoring decorators to optimize function bottlenecks.
+*   **Extended String Utilities:** Advanced regex-based parsers for clean data extraction and intuitive string formatting helpers.
+*   **Async Helpers:** Thread-safe task queuing and non-blocking retry mechanisms for network-bound operations.
 
 ## Installation
 
-Install the package directly from PyPI using `pip`:
+Install the package directly via pip:
 
 ```bash
 pip install python-utils-39
 ```
 
-Or, if you are working within a virtual environment using `poetry`:
+Or add it to your `requirements.txt`:
 
-```bash
-poetry add python-utils-39
+```text
+python-utils-39>=1.0.0
 ```
 
-## Usage
+## Basic Usage
 
-Below is a quick example of how to utilize the custom logger and the atomic file writer provided by the package:
+Quickly leverage the utility module to handle common tasks with minimal syntax:
 
 ```python
-from pyutils39.logger import get_logger
-from pyutils39.file_io import write_atomic
+from pyutils39 import files, decorators
 
-# Initialize logger
-log = get_logger("app_module")
-log.info("Process starting...")
+# Measure execution time of a function
+@decorators.time_execution
+def process_data(path):
+    # Safely read file content with encoding auto-detection
+    data = files.read_smart(path)
+    return data.strip()
 
-# Safely write data to disk
-data = {"status": "success", "id": 101}
-write_atomic("config.json", data, format="json")
-
-log.info("Data written successfully.")
+# Run tasks
+result = process_data('config.json')
+print(f"Result processed successfully.")
 ```
 
 ## License
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## Contributing
-
-Contributions are welcome! Please open an issue to discuss proposed changes or submit a pull request with unit tests covering your modifications.
+---
+*Developed by Developer. Built for Python 3.9+.*
