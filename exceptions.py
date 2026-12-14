@@ -1,27 +1,37 @@
-class UtilityError(Exception):
-    """Base exception class for all python-utils-39 errors."""
-    pass
+"""
+Custom exceptions for python-utils-39.
+"""
+
+class UtilsError(Exception):
+    """Base exception for all python-utils-39 errors."""
+    def __init__(self, message: str, code: int = 500) -> None:
+        super().__init__(message)
+        self.message = message
+        self.code = code
 
 
-class ConfigurationError(UtilityError):
-    """Raised when configuration data is invalid or missing."""
-    def __init__(self, key: str, message: str = "Invalid configuration"):
-        self.key = key
-        self.message = f"{message}: '{key}'"
-        super().__init__(self.message)
+class ConfigurationError(UtilsError):
+    """Raised when configuration validation or loading fails."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message, code=400)
 
 
-class DataProcessingError(UtilityError):
-    """Raised when data handling or transformation fails."""
-    def __init__(self, data_type: str, details: str):
-        self.data_type = data_type
-        self.details = details
-        super().__init__(f"Failed to process {data_type}: {details}")
-
-
-class ValidationError(UtilityError):
-    """Raised when input validation fails against defined rules."""
-    def __init__(self, field: str, reason: str):
+class ValidationError(UtilsError):
+    """Raised when data validation checks fail."""
+    def __init__(self, message: str, field: str = "") -> None:
+        super().__init__(message, code=422)
         self.field = field
-        self.reason = reason
-        super().__init__(f"Validation failed for '{field}': {reason}")
+
+
+class ProcessingError(UtilsError):
+    """Raised during data processing or transformation failures."""
+    def __init__(self, message: str, details: dict = None) -> None:
+        super().__init__(message, code=500)
+        self.details = details or {}
+
+
+class ResourceNotFoundError(UtilsError):
+    """Raised when a requested resource cannot be found."""
+    def __init__(self, resource_name: str) -> None:
+        super().__init__(f"Resource not found: {resource_name}", code=404)
+        self.resource_name = resource_name
