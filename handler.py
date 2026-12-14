@@ -1,34 +1,32 @@
-import functools
-import time
-from typing import Any, Callable, Dict
+import json
+from typing import Any, Dict, Optional
 
-# internal cache for performance optimization
-_cache: Dict[tuple, Any] = {}
+def safe_load_json(data: str, default: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """
+    Safely parse a JSON string into a dictionary.
+    Returns the default value if parsing fails.
+    """
+    try:
+        return json.loads(data)
+    except (json.JSONDecodeError, TypeError):
+        return default if default is not None else {}
 
-def memoize(func: Callable) -> Callable:
-    """caching decorator to reduce redundant computation"""
-    @functools.wraps(func)
-    def wrapper(*args: Any, **kwargs: Any) -> Any:
-        key = (func.__name__, args, frozenset(kwargs.items()))
-        if key not in _cache:
-            _cache[key] = func(*args, **kwargs)
-        return _cache[key]
-    return wrapper
+def flatten_dict(d: Dict[str, Any], parent_key: str = '', sep: str = '_') -> Dict[str, Any]:
+    """
+    Flatten a nested dictionary into a single level.
+    Example: {'a': {'b': 1}} -> {'a_b': 1}
+    """
+    items = []
+    for k, v in d.items():
+        new_key = f"{parent_key}{sep}{k}" if parent_key else k
+        if isinstance(v, dict):
+            items.extend(flatten_dict(v, new_key, sep=sep).items())
+        else:
+            items.append((new_key, v))
+    return dict(items)
 
-class DataHandler:
-    """core processor with performance optimizations"""
-    def __init__(self, buffer_size: int = 1024):
-        self.buffer_size = buffer_size
-        self.stats: Dict[str, float] = {}
-
-    @memoize
-    def process_data(self, data: tuple) -> float:
-        """simulated heavy computational task"""
-        start_time = time.perf_counter()
-        result = sum(data) ** 0.5
-        self.stats['last_duration'] = time.perf_counter() - start_time
-        return float(result)
-
-    def clear_cache(self) -> None:
-        """manual invalidation of cached resources"""
-        _cache.clear()
+def filter_none_values(data: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Remove keys with None values from a dictionary.
+    """
+    return {k: v for k, v in data.items() if v is not None}
