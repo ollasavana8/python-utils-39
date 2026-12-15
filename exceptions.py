@@ -1,37 +1,37 @@
-"""
-Custom exceptions for python-utils-39.
-"""
-
 class UtilsError(Exception):
     """Base exception for all python-utils-39 errors."""
-    def __init__(self, message: str, code: int = 500) -> None:
-        super().__init__(message)
-        self.message = message
-        self.code = code
-
+    pass
 
 class ConfigurationError(UtilsError):
-    """Raised when configuration validation or loading fails."""
-    def __init__(self, message: str) -> None:
-        super().__init__(message, code=400)
-
-
-class ValidationError(UtilsError):
-    """Raised when data validation checks fail."""
-    def __init__(self, message: str, field: str = "") -> None:
-        super().__init__(message, code=422)
-        self.field = field
-
+    """Raised when configuration values are invalid or missing."""
+    def __init__(self, key: str, message: str = "Invalid configuration"):
+        self.key = key
+        self.message = f"{message}: '{key}'"
+        super().__init__(self.message)
 
 class ProcessingError(UtilsError):
-    """Raised during data processing or transformation failures."""
-    def __init__(self, message: str, details: dict = None) -> None:
-        super().__init__(message, code=500)
-        self.details = details or {}
+    """Raised when data processing encounters an unexpected edge case."""
+    def __init__(self, payload: Any, reason: str):
+        self.payload = payload
+        self.reason = reason
+        super().__init__(f"Failed to process payload: {reason}")
 
+class ValidationError(UtilsError):
+    """Raised when input validation fails against defined rules."""
+    def __init__(self, field: str, value: Any, constraint: str):
+        self.field = field
+        self.value = value
+        self.constraint = constraint
+        super().__init__(f"Validation failed for '{field}' (value: {value}): must satisfy {constraint}")
 
-class ResourceNotFoundError(UtilsError):
-    """Raised when a requested resource cannot be found."""
-    def __init__(self, resource_name: str) -> None:
-        super().__init__(f"Resource not found: {resource_name}", code=404)
-        self.resource_name = resource_name
+def handle_exceptions(func):
+    """Decorator to catch and wrap generic exceptions into custom utils errors."""
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except UtilsError:
+            raise
+        except Exception as e:
+            raise ProcessingError(args, str(e)) from e
+    return wrapper
