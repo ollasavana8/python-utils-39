@@ -2,10 +2,8 @@ import logging
 import sys
 from typing import Optional
 
-def get_configured_logger(name: str, level: int = logging.INFO) -> logging.Logger:
-    """
-    Returns a pre-configured logger instance for the application.
-    """
+def get_logger(name: str, level: int = logging.INFO) -> logging.Logger:
+    """Initializes and returns a configured logger instance."""
     logger = logging.getLogger(name)
     logger.setLevel(level)
 
@@ -19,18 +17,14 @@ def get_configured_logger(name: str, level: int = logging.INFO) -> logging.Logge
 
     return logger
 
-def log_data_summary(logger: logging.Logger, data: list) -> None:
-    """
-    Utility for logging structural summaries of datasets.
-    """
-    if not data:
-        logger.warning("Provided data collection is empty.")
-        return
+def log_exception(logger: logging.Logger, msg: str, exc: Exception) -> None:
+    """Logs an exception with structured error details."""
+    logger.error(f"{msg}: {str(exc)}", exc_info=True)
 
-    count = len(data)
-    sample_type = type(data[0]).__name__
-    logger.info(f"Processed {count} items of type {sample_type}")
-
-if __name__ == "__main__":
-    test_logger = get_configured_logger("utils_test")
-    log_data_summary(test_logger, [1, 2, 3])
+def setup_basic_logging(level: int = logging.INFO) -> None:
+    """Global configuration for application root logging."""
+    logging.basicConfig(
+        level=level,
+        format='%(levelname)s: %(message)s',
+        handlers=[logging.StreamHandler(sys.stdout)]
+    )
