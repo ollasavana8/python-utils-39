@@ -1,29 +1,32 @@
-import time
-import functools
-import logging
+import json
+from typing import Any, Dict, Optional
 
-logger = logging.getLogger(__name__)
+def load_json_file(file_path: str) -> Dict[str, Any]:
+    """Load and parse a JSON file safely."""
+    try:
+        with open(file_path, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError) as e:
+        print(f"Error reading {file_path}: {e}")
+        return {}
 
-def retry(exceptions, tries=3, delay=1, backoff=2):
-    """Decorator for retrying functions with exponential backoff."""
-    def decorator(func):
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            mtries, mdelay = tries, delay
-            while mtries > 1:
-                try:
-                    return func(*args, **kwargs)
-                except exceptions as e:
-                    msg = f"{e}, Retrying in {mdelay} seconds..."
-                    logger.warning(msg)
-                    time.sleep(mdelay)
-                    mtries -= 1
-                    mdelay *= backoff
-            return func(*args, **kwargs)
-        return wrapper
-    return decorator
+def save_json_file(file_path: str, data: Any, indent: int = 4) -> bool:
+    """Serialize data to a JSON file."""
+    try:
+        with open(file_path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=indent)
+        return True
+    except IOError as e:
+        print(f"Error writing to {file_path}: {e}")
+        return False
 
-# Example usage for network calls:
-# @retry((ConnectionError, TimeoutError), tries=3, delay=2)
-# def fetch_data(url):
-#     pass
+def flatten_dict(d: Dict[str, Any], parent_key: str = '', sep: str = '_') -> Dict[str, Any]:
+    """Flatten a nested dictionary for configuration storage."""
+    items = []
+    for k, v in d.items():
+        new_key = f"{parent_key}{sep}{k}" if parent_key else k
+        if isinstance(v, dict):
+            items.extend(flatten_dict(v, new_key, sep=sep).items())
+        else:
+            items.append((new_key, v))
+    return dict(items)
