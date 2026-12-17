@@ -1,37 +1,36 @@
-class UtilsError(Exception):
-    """Base exception for all python-utils-39 errors."""
+import logging
+
+class AppError(Exception):
+    """Base class for all library-specific exceptions."""
+    def __init__(self, message: str, status_code: int = 500):
+        super().__init__(message)
+        self.message = message
+        self.status_code = status_code
+
+class ValidationError(AppError):
+    """Raised when input validation fails for utility functions."""
+    def __init__(self, message: str, field: str = None):
+        super().__init__(message, status_code=400)
+        self.field = field
+
+class ConfigurationError(AppError):
+    """Raised when environment or config variables are missing or invalid."""
     pass
 
-class ConfigurationError(UtilsError):
-    """Raised when configuration values are invalid or missing."""
-    def __init__(self, key: str, message: str = "Invalid configuration"):
-        self.key = key
-        self.message = f"{message}: '{key}'"
-        super().__init__(self.message)
+class ProcessingError(AppError):
+    """Raised during utility execution failures caused by external factors."""
+    pass
 
-class ProcessingError(UtilsError):
-    """Raised when data processing encounters an unexpected edge case."""
-    def __init__(self, payload: Any, reason: str):
-        self.payload = payload
-        self.reason = reason
-        super().__init__(f"Failed to process payload: {reason}")
+class ResourceNotFoundError(AppError):
+    """Raised when a requested resource, file, or key is missing."""
+    def __init__(self, resource_name: str, identifier: str):
+        detail = f"{resource_name} '{identifier}' could not be located"
+        super().__init__(detail, status_code=404)
 
-class ValidationError(UtilsError):
-    """Raised when input validation fails against defined rules."""
-    def __init__(self, field: str, value: Any, constraint: str):
-        self.field = field
-        self.value = value
-        self.constraint = constraint
-        super().__init__(f"Validation failed for '{field}' (value: {value}): must satisfy {constraint}")
-
-def handle_exceptions(func):
-    """Decorator to catch and wrap generic exceptions into custom utils errors."""
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs):
-        try:
-            return func(*args, **kwargs)
-        except UtilsError:
-            raise
-        except Exception as e:
-            raise ProcessingError(args, str(e)) from e
-    return wrapper
+def log_exception(exc: Exception) -> None:
+    """Global utility for structured logging of application errors."""
+    logger = logging.getLogger('python-utils-39')
+    if isinstance(exc, AppError):
+        logger.warning(f"[{exc.__class__.__name__}] {exc.message} (Code: {exc.status_code})")
+    else:
+        logger.exception("Unexpected error occurred in utility context")
