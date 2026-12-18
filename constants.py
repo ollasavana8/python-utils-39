@@ -1,32 +1,40 @@
 import os
-from typing import Final
+import logging
+from typing import Any, Dict
 
-# Application configuration constants
-APP_NAME: Final[str] = "python-utils-39"
-DEFAULT_ENCODING: Final[str] = "utf-8"
+# Default application settings
+DEFAULT_TIMEOUT = 30
+MAX_RETRIES = 3
 
-# File system related constants
-TEMP_DIR: Final[str] = os.getenv("TEMP_DIR", "/tmp/app_data")
-MAX_FILE_SIZE_MB: Final[int] = 100
+# Configuration error handling for environment variables
+def get_env_variable(key: str, default: Any = None) -> Any:
+    """Retrieve environment variable with fallback handling."""
+    try:
+        value = os.getenv(key)
+        if value is None:
+            if default is None:
+                raise KeyError(f"Missing required environment variable: {key}")
+            return default
+        return value
+    except Exception as e:
+        logging.error(f"Configuration retrieval error for {key}: {e}")
+        return default
 
-# Retry policy configuration
-MAX_RETRIES: Final[int] = 3
-RETRY_DELAY_SECONDS: Final[float] = 1.5
+# Safe integer parsing for constants
+def get_env_int(key: str, default: int) -> int:
+    """Parses environment variables as integers with safe fallback."""
+    val = os.getenv(key)
+    if val is None:
+        return default
+    try:
+        return int(val)
+    except (ValueError, TypeError):
+        logging.warning(f"Invalid integer for {key}, defaulting to {default}")
+        return default
 
-# Timeouts
-CONNECT_TIMEOUT: Final[int] = 10
-READ_TIMEOUT: Final[int] = 30
-
-# Common status codes
-STATUS_SUCCESS: Final[int] = 200
-STATUS_CREATED: Final[int] = 201
-STATUS_BAD_REQUEST: Final[int] = 400
-STATUS_NOT_FOUND: Final[int] = 404
-STATUS_SERVER_ERROR: Final[int] = 500
-
-# Log formats and levels
-LOG_FORMAT: Final[str] = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-LOG_LEVEL_DEFAULT: Final[str] = "INFO"
-
-# Environment validation
-SUPPORTED_ENVIRONMENTS: Final[list[str]] = ["dev", "staging", "prod"]
+# Constant mapping with defensive access
+CONFIG: Dict[str, Any] = {
+    "timeout": get_env_int("APP_TIMEOUT", DEFAULT_TIMEOUT),
+    "max_retries": get_env_int("MAX_RETRIES", MAX_RETRIES),
+    "log_level": get_env_variable("LOG_LEVEL", "INFO")
+}
